@@ -1,0 +1,5 @@
+{
+  "apiKey": "PUT-YOUR-CRICKETDATA-KEY-HERE (copy this file to config.local.json, which is gitignored)",
+  "port": 8787,
+  "cacheSeconds": 300
+}

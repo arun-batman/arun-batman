@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IPL Fantasy League</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">🏏 <span id="league-name">IPL Fantasy League</span></div>
+    <div class="who">
+      <label>Managing <select id="team-switch"></select></label>
+      <span id="mode-badge" class="badge"></span>
+    </div>
+  </header>
+  <nav id="tabs">
+    <button data-tab="setup">League</button>
+    <button data-tab="draft">Draft</button>
+    <button data-tab="team">My Team</button>
+    <button data-tab="matchups">Weekly</button>
+    <button data-tab="standings">Leaderboard</button>
+    <button data-tab="players">Players</button>
+    <button data-tab="trades">Trades</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <main id="view"></main>
+  <footer>Match and player data: CricketData.org (via your local proxy). Squad rules modelled on CricBattle private leagues and editable under Settings.</footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

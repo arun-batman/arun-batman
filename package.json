@@ -1,0 +1,14 @@
+{
+  "name": "ipl-fantasy-league",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NFL-style, points-based IPL fantasy league with CricBattle-style squad rules and CricketData.org data",
+  "type": "module",
+  "scripts": {
+    "start": "node server/proxy.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check:key": "node scripts/check-key-exposure.mjs public",
+    "predeploy": "node scripts/check-key-exposure.mjs public --require-live"
+  },
+  "engines": { "node": ">=18" }
+}
