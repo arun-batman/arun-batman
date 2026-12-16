@@ -124,3 +124,20 @@ test('free-agent add/drop respects transfer limits', async () => {
   league.rules.maxTransfersPerWeek = 1;
   assert.throws(() => L.addDrop(league, team.id, drop, add.id, players, 1), /Transfer limit/);
 });
+
+test('auto lineup uses form from earlier weeks only', () => {
+  const players = {};
+  const roles = ['WK', 'BAT', 'BAT', 'BAT', 'BAT', 'BAT', 'AR', 'AR', 'BOWL', 'BOWL', 'BOWL', 'BOWL', 'BOWL', 'BAT', 'AR'];
+  roles.forEach((r, i) => { players[`p${i}`] = { id: `p${i}`, name: `p${i}`, role: r, iplTeam: `T${i % 4}`, overseas: false, rating: 0 }; });
+  const league = L.createLeague({ name: 'F', teamNames: ['A', 'B'] });
+  league.teams[0].roster = Object.keys(players);
+  league.weeks = [{ n: 1, start: '2026-01-05', end: '2026-01-12', lockAt: '2026-01-05T00:00:00Z', matchIds: ['m1'] },
+                  { n: 2, start: '2026-01-12', end: '2026-01-19', lockAt: '2026-01-12T00:00:00Z', matchIds: ['m2'] }];
+  league.matchScores.m1 = { p13: { points: 300 } };   // bench bat in form in week 1
+  league.matchScores.m2 = { p14: { points: 500 } };   // week-2 points must not influence week 2
+  const wk2 = L.getLineup(league, 't1', 2, players);
+  assert.ok(wk2.starters.includes('p13'));
+  assert.equal(wk2.captain, 'p13');
+  const wk1 = L.getLineup(league, 't1', 1, players);
+  assert.notEqual(wk1.captain, 'p13', 'no hindsight in week 1');
+});

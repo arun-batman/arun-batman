@@ -111,13 +111,27 @@ export function isLocked(league, week, now = new Date()) {
 export function getLineup(league, teamId, week, players) {
   const key = `${teamId}:${week}`;
   if (league.lineups[key]) return league.lineups[key];
-  // Carry the previous week's lineup forward (like NFL leagues), else auto-fill.
+  const team = league.teams.find(t => t.id === teamId);
+  const squad = team.roster.map(id => players[id]).filter(Boolean);
+  // Carry the previous week's lineup forward (like NFL leagues) while it is
+  // still legal for the current roster; otherwise auto-fill.
   for (let w = week - 1; w >= 1; w--) {
     const prev = league.lineups[`${teamId}:${w}`];
-    if (prev) return prev;
+    if (prev) { if (!validateLineup(prev, squad, league.rules).length) return prev; break; }
   }
-  const team = league.teams.find(t => t.id === teamId);
-  return autoLineup(team.roster.map(id => players[id]).filter(Boolean), league.rules, p => p.rating || 0);
+  // Rank by points scored BEFORE this week (no hindsight), then pre-season rating.
+  const form = pointsBefore(league, week);
+  return autoLineup(squad, league.rules, p => (form[p.id] || 0) * 1000 + (p.rating || 0));
+}
+
+/** Each player's fantasy points from weeks before `week`. */
+export function pointsBefore(league, week) {
+  const out = {};
+  for (const w of league.weeks) {
+    if (w.n >= week) continue;
+    for (const id of w.matchIds) for (const [pid, e] of Object.entries(league.matchScores[id] || {})) if (e?.points !== undefined) out[pid] = (out[pid] || 0) + e.points;
+  }
+  return out;
 }
 
 export function setLineup(league, teamId, week, lineup, players, now = new Date()) {

@@ -141,5 +141,7 @@ export function autoLineup(squad, rules = DEFAULT_RULES, scoreFn = () => 0) {
     if (p.overseas && overseas >= rules.maxOverseasXI) continue;
     take(p);
   }
-  return { starters, captain: starters[0] || null, viceCaptain: starters[1] || null };
+  const byId = new Map(squad.map(p => [p.id, p]));
+  const ranked = [...starters].sort((a, b) => scoreFn(byId.get(b)) - scoreFn(byId.get(a)));
+  return { starters, captain: ranked[0] || null, viceCaptain: ranked[1] || null };
 }
