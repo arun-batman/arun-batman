@@ -21,7 +21,17 @@ The points table is a standard T20 table (runs, boundaries, milestones, wickets,
 
 ## Data: CricketData.org
 
-The browser never sees the API key. It calls `/api/<endpoint>` on a small local Node server (`server/proxy.mjs`), and that server adds the key and forwards the request to `https://api.cricapi.com/v1`. Endpoints used: `series`, `series_info`, `series_squad`, `match_scorecard`. Responses are cached for 5 minutes to save the daily hit quota.
+The browser never sees the API key. It calls `/api/<endpoint>` on a proxy: the local Node server (`server/proxy.mjs`) or the Cloudflare Worker (`worker/`). The proxy adds the key, forwards the request to `https://api.cricapi.com/v1`, and drops the `apikey` field that CricketData echoes back in responses.
+
+| Used for | Endpoint | CricketData plan |
+|---|---|---|
+| Find the IPL series | `series?search=` | Basic |
+| Fixtures (weeks, lock times, `fantasyEnabled`) | `series_info` | Basic (docs: pull at most 2–3 times a day; cached 8 h) |
+| Player pool | `series_squad`, falling back to `match_squad` | `series_squad` is documented as "coming soon"; `match_squad` is a **Fantasy API** |
+| Scoring (default) | `match_scorecard`, scored with this app's editable points table | **Fantasy API** |
+| Scoring (optional) | `match_points` with your member-area ruleset (Settings → Points source) | **Fantasy API** |
+
+**Fantasy APIs need a paid CricketData plan.** Per the [Fantasy API docs](https://cricketdata.org/how-to-use-fantasy-cricket-api.aspx), using them on the free plan carries a usage penalty, and not every match is covered. Matches with `fantasyEnabled: false` are skipped. Responses are cached per endpoint: about 2 minutes for live scores, and hours for series, fixtures and squads.
 
 ### Set the key (never committed)
 

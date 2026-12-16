@@ -8,4 +8,4 @@ compatibility_date = "2026-12-01"
 [vars]
 # Only these origins may call the proxy (comma-separated, no trailing slash).
 ALLOWED_ORIGINS = "https://arun-batman.github.io,http://localhost:8787"
-CACHE_SECONDS = "300"
+CACHE_SECONDS = "300"   # fallback; per-endpoint cache times are in src/index.js

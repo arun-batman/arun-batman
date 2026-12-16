@@ -13,7 +13,7 @@ function memCache() {
 
 test('worker adds key server-side, redacts it, caches, and sets CORS for the Pages origin', async () => {
   const calls = [];
-  const fetchImpl = async url => { calls.push(url); return new Response(JSON.stringify({ status: 'success', data: { echo: url } })); };
+  const fetchImpl = async url => { calls.push(url); return new Response(JSON.stringify({ apikey: KEY, status: 'success', data: { echo: url } })); };
   const cache = memCache();
   const req = () => new Request('https://proxy.example/api/series?search=IPL&apikey=evil', { headers: ORIGIN });
   const r = await worker.fetch(req(), env, null, { fetchImpl, cache });
@@ -21,6 +21,7 @@ test('worker adds key server-side, redacts it, caches, and sets CORS for the Pag
   assert.equal(r.headers.get('access-control-allow-origin'), 'https://arun-batman.github.io');
   const text = await r.text();
   assert.ok(!text.includes(KEY), 'key must not reach the browser');
+  assert.equal(JSON.parse(text).apikey, undefined);
   assert.match(calls[0], /^https:\/\/api\.cricapi\.com\/v1\/series\?apikey=worker-secret-key-123456&search=IPL$/);
   const r2 = await worker.fetch(req(), env, null, { fetchImpl, cache });
   assert.equal(r2.headers.get('x-cache'), 'HIT');

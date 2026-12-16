@@ -9,7 +9,7 @@ const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 let state = load() || {
-  settings: { dataMode: SITE.proxyUrl ? 'live' : 'demo', apiBase: SITE.proxyUrl || '/api', myTeamId: null, points: DEFAULT_POINTS },
+  settings: { dataMode: SITE.proxyUrl ? 'live' : 'demo', apiBase: SITE.proxyUrl || '/api', myTeamId: null, points: DEFAULT_POINTS, pointsSource: 'app', ruleset: 0 },
   league: null, players: {}, matches: [],
 };
 // A newer deploy may have published a proxy URL after this browser saved settings.
@@ -147,7 +147,7 @@ const VIEWS = {
     const lg = state.league;
     const rows = L.standings(lg, state.players);
     const weeks = L.seasonWeeks(lg);
-    const done = L.seasonComplete(lg);
+    const done = L.seasonComplete(lg, now());
     return `<div class="card"><h2>Season leaderboard</h2>
       <p class="muted">Points-based: highest total across the ${weeks.length} regular-season weeks wins. ${done ? `<b class="win">Season complete — ${esc(rows[0]?.name)} wins!</b>` : ''}</p>
       <div class="scroll"><table><thead><tr><th>#</th><th>Team</th><th class="num">Total</th>${weeks.map(w => `<th class="num">W${w.n}</th>`).join('')}</tr></thead><tbody>
@@ -192,7 +192,13 @@ const VIEWS = {
       <p class="muted">The API key lives only on the proxy (env var <code>CRICKETDATA_API_KEY</code> or <code>config.local.json</code>). This page never asks for it or stores it. On GitHub Pages, point this at your Cloudflare Worker, e.g. <code>https://ipl-fantasy-proxy.&lt;you&gt;.workers.dev/api</code>.</p></div>
       <div class="card"><h2>Squad rules</h2><p class="muted">Defaults follow CricBattle's private-league squad shape; edit as JSON.${lg ? ' Changes apply to this league.' : ''}</p>
       <textarea id="set-rules">${esc(JSON.stringify(lg?.rules || mergeRules(), null, 2))}</textarea>
-      <h2>Points table</h2><textarea id="set-points">${esc(JSON.stringify(state.settings.points, null, 2))}</textarea>
+      <h2>Points</h2>
+      <div class="row"><label>Points source <select id="set-source">
+        <option value="app" ${state.settings.pointsSource !== 'cricketdata' ? 'selected' : ''}>This app's points table (from match_scorecard)</option>
+        <option value="cricketdata" ${state.settings.pointsSource === 'cricketdata' ? 'selected' : ''}>CricketData match_points (your member-area ruleset)</option></select></label>
+        <label>Ruleset ID <input id="set-ruleset" type="number" min="0" style="width:6em" value="${Number(state.settings.ruleset) || 0}"></label></div>
+      <p class="muted">Both are CricketData <b>Fantasy APIs</b>, which need a paid plan (the free plan has a usage penalty). Ruleset 0 = CricketData's default rules. The table below is used only with "This app's points table".</p>
+      <textarea id="set-points">${esc(JSON.stringify(state.settings.points, null, 2))}</textarea>
       <div class="row" style="margin-top:.6rem"><button class="btn" id="save-settings">Save settings</button></div></div>
       <div class="card"><h2>Backup</h2><div class="row"><button class="btn ghost" id="export">Export league JSON</button>
       <label class="btn ghost" style="cursor:pointer">Import <input type="file" id="import" accept=".json" hidden></label>
@@ -255,7 +261,8 @@ const BIND = {
       if (names.length < 2 || names.length > 12) return toast('Enter between 2 and 12 team names.');
       try {
         toast('Loading players and fixtures…');
-        const [players, matches] = await Promise.all([provider.seriesPlayers(seriesId), provider.seriesMatches(seriesId)]);
+        const matches = await provider.seriesMatches(seriesId);
+        const players = await provider.seriesPlayers(seriesId, matches);
         if (!Object.keys(players).length) throw new Error('This series has no squads yet.');
         const league = L.createLeague({ name: $('#lg-name').value || 'IPL Fantasy League', teamNames: names, seriesId });
         const needed = names.length * league.rules.squadSize;
@@ -312,6 +319,8 @@ const BIND = {
       state.settings.dataMode = $('#set-mode').value;
       state.settings.apiBase = $('#set-base').value || '/api';
       state.settings.points = JSON.parse($('#set-points').value);
+      state.settings.pointsSource = $('#set-source').value;
+      state.settings.ruleset = Number($('#set-ruleset').value) || 0;
       if (state.league) state.league.rules = mergeRules(JSON.parse($('#set-rules').value));
       provider = getProvider(state.settings);
       toast('Settings saved.');
@@ -329,27 +338,45 @@ const BIND = {
   },
 };
 
+// A match is final once it has a winner / result, or (for match_points, which
+// carries no status) 8 hours after the start time.
+function isFinal(card, meta) {
+  if (card?.matchEnded || card?.matchWinner) return true;
+  if (/won by|won\b|tied|no result|abandon|draw/i.test(card?.status || '')) return true;
+  const start = new Date((meta?.dateTimeGMT || '') + 'Z');
+  return !isNaN(start) && now() - start > 8 * 3600e3;
+}
+
 async function refreshScores() {
   const lg = state.league;
   const w = lg.weeks.find(x => x.n === ui.week);
   if (!w) return;
   const meta = Object.fromEntries(state.matches.map(m => [m.id, m]));
   const roles = Object.fromEntries(Object.values(state.players).map(p => [p.id, p.role]));
+  const useCD = state.settings.pointsSource === 'cricketdata';
   let n = 0;
-  try {
-    for (const id of w.matchIds) {
-      const m = meta[id];
-      if (lg.matchScores[id]?._final) continue;
-      if (new Date((m?.dateTimeGMT || '') + 'Z') > now()) continue; // not started
-      const card = await provider.scorecard(id);
-      if (!card?.scorecard?.length) continue;
-      const scores = scoreMatch(card, { points: state.settings.points, roles });
-      Object.defineProperty(scores, '_final', { value: !!card.matchEnded, enumerable: true });
+  const failed = [];
+  for (const id of w.matchIds) {
+    const m = meta[id];
+    if (lg.matchScores[id]?._final) continue;
+    if (m?.fantasyEnabled === false) continue; // not covered by CricketData's Fantasy API
+    if (new Date((m?.dateTimeGMT || '') + 'Z') > now()) continue; // not started
+    try {
+      let scores, card = null;
+      if (useCD) {
+        scores = await provider.matchPoints(id, state.settings.ruleset);
+      } else {
+        card = await provider.scorecard(id);
+        if (card?.scorecard?.length) scores = scoreMatch(card, { points: state.settings.points, roles });
+      }
+      if (!scores || !Object.keys(scores).length) continue;
+      scores._final = isFinal(card, m);
       lg.matchScores[id] = scores;
       n++;
-    }
-    save(); render(); toast(`Updated ${n} match scorecard(s).`);
-  } catch (e) { toast(`Score refresh failed: ${e.message}`); }
+    } catch (e) { failed.push(`${m?.name || id}: ${e.message}`); }
+  }
+  save(); render();
+  toast(failed.length ? `Updated ${n}; ${failed.length} failed (${failed[0]})` : `Updated ${n} match(es) using ${useCD ? 'CricketData match_points' : 'scorecards'}.`);
 }
 
 document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));

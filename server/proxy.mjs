@@ -13,6 +13,10 @@ const PUBLIC = path.join(ROOT, 'public');
 const UPSTREAM = 'https://api.cricapi.com/v1';
 const ALLOWED = new Set(['series', 'series_info', 'series_squad', 'match_info', 'match_scorecard', 'match_squad', 'match_points', 'players', 'players_info', 'currentMatches', 'matches']);
 
+// Cache lifetimes (seconds). CricketData asks that series_info be pulled at
+// most 2-3 times a day; live scorecards/points should stay fresh.
+const TTL = { series: 86400, series_info: 28800, series_squad: 21600, match_squad: 21600, players: 86400, players_info: 86400, match_info: 300, match_scorecard: 120, match_points: 120, currentMatches: 120, matches: 3600 };
+
 function readDotEnv() {
   try {
     const out = {};
@@ -59,8 +63,10 @@ export function createServer(config = loadConfig(), fetchImpl = fetch) {
       text = text.split(config.apiKey).join('[redacted]'); // belt and braces: never echo the key
       let body;
       try { body = JSON.parse(text); } catch { return send(res, 502, { status: 'failure', reason: 'Upstream returned non-JSON' }); }
+      delete body.apikey; // CricketData echoes the key in responses
       if (body.info) lastInfo = body.info;
-      if (up.ok && body.status === 'success') cache.set(cacheKey, { body, until: Date.now() + config.cacheSeconds * 1000 });
+      const ttl = config.cacheSeconds === 0 ? 0 : (TTL[endpoint] ?? config.cacheSeconds);
+      if (up.ok && body.status === 'success' && ttl) cache.set(cacheKey, { body, until: Date.now() + ttl * 1000 });
       return send(res, up.ok ? 200 : up.status, body, { 'x-cache': 'MISS' });
     } catch (e) {
       return send(res, 502, { status: 'failure', reason: `Upstream request failed: ${String(e.message).split(config.apiKey).join('[redacted]')}` });

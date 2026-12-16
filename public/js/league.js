@@ -157,10 +157,11 @@ export function weekLeaderboard(league, week, players) {
     .sort((a, b) => b.total - a.total);
 }
 
-/** True once every regular-season fixture has been scored as final. */
-export function seasonComplete(league) {
+/** True once the last regular-season week is over and every scored match is final. */
+export function seasonComplete(league, now = new Date()) {
   const weeks = seasonWeeks(league);
-  return weeks.length > 0 && weeks.every(w => w.matchIds.every(id => league.matchScores[id]?._final));
+  if (!weeks.length || new Date(weeks[weeks.length - 1].end) > now) return false;
+  return weeks.every(w => w.matchIds.every(id => !league.matchScores[id] || league.matchScores[id]._final));
 }
 
 // ---------- Free agents (waivers) & trades ----------

@@ -47,7 +47,7 @@ function buildMatches(squads) {
       const a = (g + round) % 10, b = (g + round + 1 + (round % 4)) % 10;
       if (a === b) continue;
       const t = new Date(start + (round * 7 + Math.floor(g * 0.7)) * 864e5);
-      matches.push({ id: `demo-m${++k}`, name: `${squads[a].teamName} vs ${squads[b].teamName}`, teams: [a, b], dateTimeGMT: t.toISOString().slice(0, 19), status: '' });
+      matches.push({ id: `demo-m${++k}`, name: `${squads[a].teamName} vs ${squads[b].teamName}`, teams: [a, b], dateTimeGMT: t.toISOString().slice(0, 19), status: '', fantasyEnabled: true });
     }
   }
   return matches;
@@ -111,6 +111,13 @@ export function demoProvider(now = new Date('2027-04-20T00:00:00Z')) {
       return players;
     },
     async scorecard(id) { return simulateScorecard(matches.find(m => m.id === id), squads, now); },
+    // Stand-in for CricketData's match_points (which uses your member-area ruleset).
+    async matchPoints(id) {
+      const card = simulateScorecard(matches.find(m => m.id === id), squads, now);
+      if (!card) return null;
+      const { scoreMatch } = await import('./scoring.js');
+      return scoreMatch(card);
+    },
     async status() { return { ok: true, mode: 'demo' }; },
   };
 }

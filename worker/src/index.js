@@ -5,6 +5,10 @@
 const UPSTREAM = 'https://api.cricapi.com/v1';
 const ALLOWED = new Set(['series', 'series_info', 'series_squad', 'match_info', 'match_scorecard', 'match_squad', 'match_points', 'players', 'players_info', 'currentMatches', 'matches']);
 
+// Cache lifetimes (seconds). CricketData asks that series_info be pulled at
+// most 2-3 times a day; live scorecards/points should stay fresh.
+const TTL = { series: 86400, series_info: 28800, series_squad: 21600, match_squad: 21600, players: 86400, players_info: 86400, match_info: 300, match_scorecard: 120, match_points: 120, currentMatches: 120, matches: 3600 };
+
 function cors(origin, env) {
   const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   const ok = origin && allowed.includes(origin);
@@ -36,7 +40,6 @@ export default {
     params.delete('apikey');
     params.sort();
     const qs = params.toString();
-    const ttl = Number(env.CACHE_SECONDS || 300);
     // Cache key has no apikey in it.
     const cacheKey = new Request(`https://cache.internal/${m[1]}?${qs}`);
     if (cache) {
@@ -49,6 +52,9 @@ export default {
       text = (await up.text()).split(key).join('[redacted]');
       let body;
       try { body = JSON.parse(text); } catch { return json({ status: 'failure', reason: 'Upstream returned non-JSON' }, 502, c.headers); }
+      delete body.apikey; // CricketData echoes the key in responses
+      text = JSON.stringify(body);
+      const ttl = TTL[m[1]] ?? Number(env.CACHE_SECONDS || 300);
       if (body.status === 'success' && cache) {
         const toCache = new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } });
         const p = cache.put(cacheKey, toCache);

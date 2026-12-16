@@ -13,7 +13,7 @@ test('proxy adds the key server-side, strips client keys, redacts echoes, caches
   const calls = [];
   const { srv, base } = await start(async url => {
     calls.push(url);
-    return new Response(JSON.stringify({ status: 'success', data: { echo: url }, info: { hitsToday: 1, hitsLimit: 100 } }), { status: 200 });
+    return new Response(JSON.stringify({ apikey: KEY, status: 'success', data: { echo: url }, info: { hitsToday: 1, hitsLimit: 100 } }), { status: 200 });
   });
   try {
     const r = await fetch(`${base}/api/series?search=IPL&apikey=evil`);
@@ -21,6 +21,7 @@ test('proxy adds the key server-side, strips client keys, redacts echoes, caches
     assert.equal(r.status, 200);
     assert.match(calls[0], /^https:\/\/api\.cricapi\.com\/v1\/series\?apikey=test-key-1234567890&search=IPL$/);
     assert.ok(!JSON.stringify(body).includes(KEY), 'key must not reach the browser');
+    assert.equal(body.apikey, undefined, 'echoed apikey field is dropped');
     assert.ok(!calls[0].includes('evil'));
     await fetch(`${base}/api/series?search=IPL`);
     assert.equal(calls.length, 1, 'second call served from cache');
