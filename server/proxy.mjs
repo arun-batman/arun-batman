@@ -101,7 +101,7 @@ export function createServer(config = loadConfig(), fetchImpl = fetch) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const config = loadConfig();
   createServer(config).listen(config.port, () => {
-    console.log(`IPL Fantasy League running at http://localhost:${config.port}`);
+    console.log(`Super Cricket Fantasy running at http://localhost:${config.port}`);
     console.log(config.apiKey ? 'CricketData API key: configured (not shown)' : 'No API key found — the app will run in demo mode only.');
   });
 }

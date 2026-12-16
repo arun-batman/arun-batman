@@ -31,7 +31,7 @@ test('proxy adds the key server-side, strips client keys, redacts echoes, caches
     assert.equal((await fetch(`${base}/api/not_allowed`)).status, 404);
     assert.equal((await fetch(`${base}/../config.local.json`)).status, 404);
     const html = await (await fetch(`${base}/`)).text();
-    assert.match(html, /IPL Fantasy League/);
+    assert.match(html, /Super Cricket Fantasy/);
   } finally { srv.close(); }
 });
 
