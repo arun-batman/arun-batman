@@ -8,7 +8,7 @@
     "start": "node server/proxy.mjs",
     "test": "node --test test/*.test.mjs",
     "check:key": "node scripts/check-key-exposure.mjs public",
-    "predeploy": "node scripts/check-key-exposure.mjs public --require-live"
+    "deploy": "scripts/deploy-pages.sh"
   },
   "engines": { "node": ">=18" }
 }

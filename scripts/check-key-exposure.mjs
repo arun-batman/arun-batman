@@ -20,7 +20,11 @@ import { loadConfig } from '../server/proxy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLISH = path.resolve(ROOT, process.argv[2] || 'public');
-const proxyUrl = process.env.PUBLIC_PROXY_URL || '';
+let proxyUrl = process.env.PUBLIC_PROXY_URL || '';
+try {
+  const site = fs.readFileSync(path.join(PUBLISH, 'site-config.js'), 'utf8').match(/proxyUrl:\s*'([^']*)'/);
+  if (!proxyUrl && site) proxyUrl = site[1];
+} catch {}
 const { apiKey } = loadConfig();
 const problems = [], notes = [];
 
@@ -71,6 +75,6 @@ if (problems.length) {
   process.exit(1);
 }
 if (!proxyUrl && process.argv.includes('--require-live')) {
-  console.error('\nDO NOT DEPLOY with live data: no server-side proxy is configured (set PUBLIC_PROXY_URL).');
+  console.error('\nDO NOT DEPLOY with live data: no server-side proxy is configured (set PUBLIC_PROXY_URL to your Worker URL).');
   process.exit(2);
 }

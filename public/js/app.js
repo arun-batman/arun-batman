@@ -2,15 +2,21 @@ import { ROLES, ROLE_LABELS, validateLineup, validateSquad, mergeRules } from '.
 import { DEFAULT_POINTS, scoreMatch } from './scoring.js';
 import { getProvider } from './api.js';
 import * as L from './league.js';
+import { SITE } from '../site-config.js';
 
 const STORE = 'ipl-fantasy-league:v1';
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 let state = load() || {
-  settings: { dataMode: 'demo', apiBase: '/api', myTeamId: null, points: DEFAULT_POINTS },
+  settings: { dataMode: SITE.proxyUrl ? 'live' : 'demo', apiBase: SITE.proxyUrl || '/api', myTeamId: null, points: DEFAULT_POINTS },
   league: null, players: {}, matches: [],
 };
+// A newer deploy may have published a proxy URL after this browser saved settings.
+if (SITE.proxyUrl && state.settings.apiBase === '/api') {
+  state.settings.apiBase = SITE.proxyUrl;
+  if (!state.league) state.settings.dataMode = 'live';
+}
 let tab = state.league ? (state.league.draft.done ? 'team' : 'draft') : 'setup';
 let provider = getProvider(state.settings);
 const ui = { week: null, filter: { q: '', role: '', team: '' } };
@@ -182,8 +188,8 @@ const VIEWS = {
     const lg = state.league;
     return `<div class="card"><h2>Data source</h2>
       <div class="row"><label>Mode <select id="set-mode"><option value="demo" ${state.settings.dataMode === 'demo' ? 'selected' : ''}>Demo</option><option value="live" ${state.settings.dataMode === 'live' ? 'selected' : ''}>Live (local proxy)</option></select></label>
-      <label>Proxy base URL <input id="set-base" value="${esc(state.settings.apiBase)}"></label><button class="btn ghost" id="check-proxy">Check proxy</button></div>
-      <p class="muted">The API key lives only on the proxy (env var <code>CRICKETDATA_API_KEY</code> or <code>config.local.json</code>). This page never asks for it or stores it.</p></div>
+      <label>Proxy base URL <input id="set-base" size="44" value="${esc(state.settings.apiBase)}"></label><button class="btn ghost" id="check-proxy">Check proxy</button></div>
+      <p class="muted">The API key lives only on the proxy (env var <code>CRICKETDATA_API_KEY</code> or <code>config.local.json</code>). This page never asks for it or stores it. On GitHub Pages, point this at your Cloudflare Worker, e.g. <code>https://ipl-fantasy-proxy.&lt;you&gt;.workers.dev/api</code>.</p></div>
       <div class="card"><h2>Squad rules</h2><p class="muted">Defaults follow CricBattle's private-league squad shape; edit as JSON.${lg ? ' Changes apply to this league.' : ''}</p>
       <textarea id="set-rules">${esc(JSON.stringify(lg?.rules || mergeRules(), null, 2))}</textarea>
       <h2>Points table</h2><textarea id="set-points">${esc(JSON.stringify(state.settings.points, null, 2))}</textarea>
@@ -300,7 +306,7 @@ const BIND = {
     on('#check-proxy', 'click', async () => {
       const p = getProvider({ dataMode: 'live', apiBase: $('#set-base').value });
       const s = await p.status();
-      toast(s.ok ? `Proxy reachable. API key ${s.keyConfigured ? 'configured' : 'NOT configured'}${s.quota ? ` · ${s.quota.hitsToday}/${s.quota.hitsLimit} hits today` : ''}.` : 'Proxy not reachable. Run "npm start" locally.');
+      toast(s.ok ? `Proxy reachable. API key ${s.keyConfigured ? 'configured' : 'NOT configured'}${s.quota ? ` · ${s.quota.hitsToday}/${s.quota.hitsLimit} hits today` : ''}.` : 'Proxy not reachable. Locally run "npm start"; on Pages set your Worker URL.');
     });
     on('#save-settings', 'click', () => act(() => {
       state.settings.dataMode = $('#set-mode').value;

@@ -49,11 +49,29 @@ To try it without a key, choose **Demo** as the data source. Demo mode uses fict
 
 League state lives in the browser's `localStorage`, with JSON export and import under Settings. It's a single-device "commissioner" app: use the **Managing** dropdown to act for each team. If several people need to share one league from different devices, the app needs a shared backend.
 
-## Deploying (read before publishing)
+## Deploying: GitHub Pages + Cloudflare Worker proxy
 
-`npm run predeploy` blocks a static deploy unless a server-side proxy URL is configured. GitHub Pages only serves static files, so it can't run the proxy. Calling CricketData.org directly from a Pages site would put the key in every visitor's browser. Options:
+GitHub Pages only serves static files, so it can't keep a secret. The key lives in a small **Cloudflare Worker** (`worker/`), and the Pages site calls it. The Worker:
 
-1. **Pages frontend + small hosted proxy (recommended).** Deploy `server/proxy.mjs`'s logic as a Cloudflare Worker, Vercel or Netlify function, or similar, with the key stored as that platform's secret. Point the app's *Proxy base URL* at it and lock CORS to your Pages origin.
-2. **Build-time snapshots.** A scheduled GitHub Action reads the key from repo secrets, fetches scorecards, and commits plain JSON to the site. No key ships, but data is only as fresh as the schedule.
-3. **Pages in demo mode only.** Publish the static site with demo data. Live play happens locally with `npm start`.
-4. **Host the whole app on a server** (Render, Fly.io, a VPS) instead of Pages.
+- adds the key on the server side and strips any key a browser tries to send;
+- answers only requests from `ALLOWED_ORIGINS` (your Pages site and localhost), so nobody else can spend your quota;
+- caches responses for 5 minutes to save your daily hits.
+
+### 1. Deploy the Worker (one-time, about 5 minutes)
+
+```bash
+cd worker
+npx wrangler login                                 # opens a browser; free Cloudflare account
+npx wrangler secret put CRICKETDATA_API_KEY        # paste the key at the prompt (never stored in git)
+npx wrangler deploy                                # prints https://ipl-fantasy-proxy.<you>.workers.dev
+```
+
+### 2. Publish the site pointing at it
+
+```bash
+PUBLIC_PROXY_URL=https://ipl-fantasy-proxy.<you>.workers.dev/api npm run deploy
+```
+
+`npm run deploy` copies `public/`, writes the proxy URL into `site-config.js` (a public URL, not a secret), runs the key-exposure check, and only then force-pushes the build to the `gh-pages` branch. Without `PUBLIC_PROXY_URL` it publishes in demo mode. You can also paste the Worker URL into **Settings → Proxy base URL** on the live site.
+
+If you use a custom domain, add it to `ALLOWED_ORIGINS` in `worker/wrangler.toml` and run `npx wrangler deploy` again.

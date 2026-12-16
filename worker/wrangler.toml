@@ -1,0 +1,11 @@
+# Cloudflare Worker that proxies CricketData.org for the GitHub Pages site.
+# The API key is NOT here. Set it as a secret:
+#   npx wrangler secret put CRICKETDATA_API_KEY
+name = "ipl-fantasy-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Only these origins may call the proxy (comma-separated, no trailing slash).
+ALLOWED_ORIGINS = "https://arun-batman.github.io,http://localhost:8787"
+CACHE_SECONDS = "300"
