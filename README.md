@@ -1,4 +1,7 @@
-# IPL Fantasy League
+# Super Cricket Fantasy
+
+An IPL fantasy league app for **up to 12 teams**.
+
 
 A season-long IPL fantasy league that plays like an NFL fantasy league: a snake draft, a weekly starting XI with captain and vice-captain, free-agent pickups and trades. It's **points-based**, so there are no head-to-head matchups. Every team's weekly score adds up, and the **highest total at the end of the regular season wins**.
 
@@ -8,6 +11,7 @@ CricBattle lets private-league admins customise squad size, role mix and scoring
 
 | Rule | Default |
 |---|---|
+| League size | 2–12 teams (12 is a hard cap) |
 | Squad | 15 players (11 starters + 4 bench) |
 | Starting XI roles | WK 1–4 · BAT 3–6 · AR 1–4 · BOWL 3–6 |
 | Squad roles | WK 1–4 · BAT 4–8 · AR 2–6 · BOWL 4–8 |
@@ -54,6 +58,10 @@ npm run check:key    # scan the publishable site for key exposure
 ```
 
 To try it without a key, choose **Demo** as the data source. Demo mode uses fictional generated players and scorecards.
+
+## Design
+
+A dark, mobile-first interface: bottom tab bar (Team, Weekly, Players, League, Draft), color-coded role pills (WK, BAT, AR, BOWL), a snake-draft board grid, tap-a-player action sheets, and one-tap bench swaps. The Inter typeface (SIL Open Font License, `public/fonts/`) is bundled with the site, so no third-party font service is needed.
 
 ## Data storage
 

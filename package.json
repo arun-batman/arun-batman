@@ -1,5 +1,5 @@
 {
-  "name": "ipl-fantasy-league",
+  "name": "super-cricket-fantasy",
   "version": "0.1.0",
   "private": true,
   "description": "NFL-style, points-based IPL fantasy league with CricBattle-style squad rules and CricketData.org data",

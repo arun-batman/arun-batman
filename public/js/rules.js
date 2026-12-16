@@ -6,6 +6,8 @@
 // own 4-overseas-in-the-XI rule.
 
 export const ROLES = ['WK', 'BAT', 'AR', 'BOWL'];
+export const MIN_TEAMS = 2;
+export const MAX_TEAMS = 12; // league size cap: 12 teams at most
 export const ROLE_LABELS = { WK: 'Wicket-keeper', BAT: 'Batter', AR: 'All-rounder', BOWL: 'Bowler' };
 
 export const DEFAULT_RULES = {

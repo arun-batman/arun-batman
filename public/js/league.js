@@ -2,11 +2,15 @@
 // pickups and trades, ranked on a cumulative points leaderboard (highest
 // season total wins; no head-to-head). Pure functions over a
 // plain JSON state object so it can be saved, exported and tested.
-import { mergeRules, canAdd, validateSquad, validateLineup, autoLineup } from './rules.js';
+import { mergeRules, canAdd, validateSquad, validateLineup, autoLineup, MIN_TEAMS, MAX_TEAMS } from './rules.js';
 import { lineupPoints } from './scoring.js';
 
 export function createLeague({ name, teamNames, rules = {}, seriesId = null }) {
-  if (teamNames.length < 2) throw new Error('A league needs at least 2 teams.');
+  const names = (teamNames || []).map(n => String(n).trim()).filter(Boolean);
+  if (names.length < MIN_TEAMS) throw new Error(`A league needs at least ${MIN_TEAMS} teams.`);
+  if (names.length > MAX_TEAMS) throw new Error(`A league can have at most ${MAX_TEAMS} teams (you entered ${names.length}).`);
+  if (new Set(names.map(n => n.toLowerCase())).size !== names.length) throw new Error('Team names must be unique.');
+  teamNames = names;
   const teams = teamNames.map((n, i) => ({ id: `t${i + 1}`, name: n, roster: [], waiverPriority: i + 1, transfers: {} }));
   return {
     version: 1,

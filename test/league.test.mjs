@@ -141,3 +141,17 @@ test('auto lineup uses form from earlier weeks only', () => {
   const wk1 = L.getLineup(league, 't1', 1, players);
   assert.notEqual(wk1.captain, 'p13', 'no hindsight in week 1');
 });
+
+test('league size is capped at 12 teams', async () => {
+  const names = n => Array.from({ length: n }, (_, i) => `Team ${i + 1}`);
+  assert.throws(() => L.createLeague({ name: 'x', teamNames: names(13) }), /at most 12/);
+  assert.throws(() => L.createLeague({ name: 'x', teamNames: names(1) }), /at least 2/);
+  assert.throws(() => L.createLeague({ name: 'x', teamNames: ['A', 'a'] }), /unique/);
+  const lg = L.createLeague({ name: 'x', teamNames: names(12) });
+  assert.equal(lg.teams.length, 12);
+  // A full 12-team demo draft completes legally
+  const players = await demoProvider().seriesPlayers('demo-series');
+  while (L.currentPick(lg)) L.autoPick(lg, players, p => p.rating);
+  assert.ok(lg.draft.done);
+  for (const t of lg.teams) assert.deepEqual(validateSquad(t.roster.map(id => players[id]), lg.rules), []);
+});

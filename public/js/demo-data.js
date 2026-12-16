@@ -9,14 +9,15 @@ function rng(seed) {
 
 const FIRST = ['Arjun', 'Kiran', 'Dev', 'Rohan', 'Sameer', 'Vikram', 'Nikhil', 'Pranav', 'Ishaan', 'Aditya', 'Rahul', 'Varun', 'Tanmay', 'Yash', 'Manav', 'Harsh', 'Kabir', 'Neel', 'Om', 'Ravi'];
 const LAST = ['Rao', 'Sharma', 'Iyer', 'Menon', 'Patel', 'Reddy', 'Nair', 'Joshi', 'Kulkarni', 'Bose', 'Gill', 'Desai', 'Chawla', 'Kapoor', 'Verma', 'Pillai'];
-const OS_FIRST = ['Liam', 'Jack', 'Noah', 'Ethan', 'Kane', 'Ryan', 'Sean', 'Dale', 'Owen', 'Finn'];
-const OS_LAST = ['Walsh', 'Hart', 'Fraser', 'Botha', 'Clarke', 'Mills', 'Dunn', 'Pereira', 'Khan', 'Holder'];
+const OS_FIRST = ['Liam', 'Mason', 'Lewis', 'Hugo', 'Tom', 'Jack', 'Noah', 'Ethan', 'Kane', 'Ryan', 'Sean', 'Dale', 'Owen', 'Finn'];
+const OS_LAST = ['Walsh', 'Grant', 'Steyn', 'Marsh', 'Rossi', 'Hart', 'Fraser', 'Botha', 'Clarke', 'Mills', 'Dunn', 'Pereira', 'Khan', 'Holder'];
 const OS_COUNTRY = ['Australia', 'England', 'South Africa', 'New Zealand', 'West Indies', 'Sri Lanka', 'Afghanistan'];
 const TEAMS = [
   ['Demo Chargers', 'DCH'], ['Demo Kings', 'DKG'], ['Demo Titans', 'DTT'], ['Demo Royals', 'DRY'], ['Demo Strikers', 'DST'],
   ['Demo Falcons', 'DFL'], ['Demo Tuskers', 'DTK'], ['Demo Mavericks', 'DMV'], ['Demo Riders', 'DRD'], ['Demo Giants', 'DGT'],
 ];
-const ROLE_PLAN = ['WK-Batsman', 'WK-Batsman', 'Batsman', 'Batsman', 'Batsman', 'Batsman', 'Batsman', 'Batting Allrounder', 'Bowling Allrounder', 'Batting Allrounder', 'Bowler', 'Bowler', 'Bowler', 'Bowler', 'Bowler', 'Bowler', 'Bowling Allrounder', 'Batsman'];
+// 24 per franchise so a full 12-team league (180 picks) can always be drafted legally.
+const ROLE_PLAN = ['WK-Batsman', 'WK-Batsman', 'Batsman', 'Batsman', 'Batsman', 'Batsman', 'Batsman', 'Batting Allrounder', 'Bowling Allrounder', 'Batting Allrounder', 'Bowler', 'Bowler', 'Bowler', 'Bowler', 'Bowler', 'Bowler', 'Bowling Allrounder', 'Batsman', 'WK-Batsman', 'Batsman', 'Bowler', 'Bowler', 'Batting Allrounder', 'Bowler'];
 
 function buildSquads() {
   const r = rng(2026);
